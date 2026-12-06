@@ -158,6 +158,44 @@ if(GBL_ENABLE_CPP)
          source/gimbal_test_cpp.cpp)
 endif(GBL_ENABLE_CPP)
 
+if(GBL_SATURN)
+    # Janus makes a Saturn program a disc (saturn_add_disc, from the SDK that the project adding this one
+    # added first), and the program lives in the 1 MB of high work RAM, which every suite and libGimbal
+    # don't fit in: about 2.2 MB and 1 MB of SH-2 code (sh2eb-elf-size, -O2, 05-12-2026). So a disc
+    # per range of suites, in the scenario's order (gimbal_tests.c's GBL_TESTS_ENQUEUE_), each range
+    # about 250 KB of its suites' code, and the ranges' reports one after the other are the scenario's.
+    # GBL_SATURN_DISC_OPTIONS (the stacks, the IP's title) and GBL_SATURN_DISC_SOURCES are that project's.
+    if(NOT COMMAND saturn_add_disc)
+        message(FATAL_ERROR "GBL_SATURN: add Janus's SDK (saturn.cmake) before libGimbal")
+    endif()
+    set(GIMBAL_TEST_SUITE_SOURCES ${GIMBAL_TEST_SOURCES})
+    list(REMOVE_ITEM GIMBAL_TEST_SUITE_SOURCES source/gimbal_test_main.c source/gimbal_tests.c)
+    add_library(GimbalTestSuites OBJECT ${GIMBAL_TEST_SUITE_SOURCES})
+    target_include_directories(GimbalTestSuites PRIVATE include)
+    target_link_libraries(GimbalTestSuites libGimbal)
+
+    # GblRandomTestSuite (48) has a disc of its own: its lehmerDuplicate and lehmerBenchmark take some
+    # 20,000 frames of the console's time (the native emulator, 05-12-2026), which the other suites' discs
+    # needn't wait for.
+    set(GBL_SATURN_TEST_RANGES 0-6 7-12 13-21 22-24 25-26 27-30 31-32 33-39 40-41 42-45 46-47 48-48 49-51)
+    add_custom_target(GimbalTests_discs)
+    foreach(range IN LISTS GBL_SATURN_TEST_RANGES)
+        string(REPLACE "-" ";" bounds ${range})
+        list(GET bounds 0 first)
+        list(GET bounds 1 last)
+        set(disc GimbalTests_${first}_${last})
+        saturn_add_disc(${disc}
+            SOURCES source/gimbal_test_main.c source/gimbal_tests.c
+                    $<TARGET_OBJECTS:GimbalTestSuites> ${GBL_SATURN_DISC_SOURCES}
+            ${GBL_SATURN_DISC_OPTIONS})
+        target_compile_definitions(${disc} PRIVATE GBL_TEST_FIRST=${first} GBL_TEST_LAST=${last})
+        target_include_directories(${disc} PRIVATE include)
+        target_link_libraries(${disc} PRIVATE libGimbal)
+        add_dependencies(GimbalTests_discs ${disc}_disc)
+    endforeach()
+    return()
+endif()
+
 if(ANDROID)
     qt_add_executable(GimbalTests
         MANUAL_FINALIZATION

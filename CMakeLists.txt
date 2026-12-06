@@ -29,6 +29,11 @@ project(LibGimbal
 option(GBL_ENABLE_TESTS "Enable LibGimbal unit tests" OFF)
 option(GBL_ENABLE_CPP   "Enable C++ libGimbal API"    OFF)
 
+# The Sega Saturn on Janus: its toolchain file (sh2eb-elf.cmake) sets CMAKE_SYSTEM_PROCESSOR to sh2.
+if(CMAKE_SYSTEM_PROCESSOR STREQUAL "sh2")
+    set(GBL_SATURN ON)
+endif()
+
 add_subdirectory(lib)
 
 if(GBL_ENABLE_TESTS)

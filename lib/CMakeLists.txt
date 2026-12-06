@@ -323,10 +323,32 @@ if(NINTENDO_GAMECUBE OR NINTENDO_WII)
     set(TINYCTHREAD_ENABLE_THREADS OFF CACHE BOOL "Build with threading support")
 endif()
 
+# The Sega Saturn on Janus (GBL_SATURN, set by the top CMakeLists.txt): Janus has no OS and no
+# preemptive scheduler, so no threads: tinycthread's threadless build, as on the GameCube. Its
+# libfiber is cooperative (a fiber yields to the one it names), with no scheduler, mutex or
+# condition variable to put tinycthread's API on.
+if(GBL_SATURN)
+    set(TINYCTHREAD_ENABLE_THREADS OFF CACHE BOOL "Build with threading support")
+endif()
+
+# LZ4 as its one source file (lib/lz4.c, all gimbal_compression.c includes), instead of through LZ4's
+# own CMake project; on for the Saturn, and for a host build that has to match it.
+option(GBL_LZ4_FROM_SOURCE "Build lz4_static from lz4.c here, not through LZ4's CMake project" ${GBL_SATURN})
+
 add_subdirectory(lib/tinycthread)
 # No Position Independent Lib for PSP on tinycthread either.
 set_property(TARGET tinycthread PROPERTY POSITION_INDEPENDENT_CODE OFF)
 list(APPEND GBL_TARGET_LINK_LIBS tinycthread)
+
+# The SH-2 has no atomic read-modify-write but TAS.B, and GCC's default atomic model for it
+# (none) makes every atomic a call to libatomic's __atomic_* functions, which Janus doesn't have.
+# soft-imask makes each one inline, between raising SR's interrupt mask to 15 and putting it back:
+# atomic against the interrupts of the CPU that runs it, which is what one thread needs. The other
+# SH-2 is not kept out; libGimbal runs on one CPU (no threads). PUBLIC on tinycthread, so libGimbal,
+# whose headers take atomics inline (gimbal_thd.h), and every program that includes them get it.
+if(GBL_SATURN)
+    target_compile_options(tinycthread PUBLIC -matomic-model=soft-imask)
+endif()
 
 add_library(libGimbal STATIC
     ${GIMBAL_SOURCES}
@@ -366,17 +388,23 @@ if (PSP)
     # No Position Independent Lib for PSP.
 endif()
 
-SET(LZ4_BUILD_LEGACY_LZ4C OFF CACHE BOOL "Build LZ4 Legacy")
-SET(LZ4_BUILD_CLI OFF CACHE BOOL "Build LZ4 CLI")
-set(LZ4_POSITION_INDEPENDENT_LIB OFF CACHE BOOL "Build LZ4 as a position-independent lib")
-add_subdirectory(lib/lz4/build/cmake)
+if(GBL_LZ4_FROM_SOURCE)
+    add_library(lz4_static STATIC lib/lz4/lib/lz4.c)
+    target_include_directories(lz4_static PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/lib/lz4/lib")
+else()
+    SET(LZ4_BUILD_LEGACY_LZ4C OFF CACHE BOOL "Build LZ4 Legacy")
+    SET(LZ4_BUILD_CLI OFF CACHE BOOL "Build LZ4 CLI")
+    set(LZ4_POSITION_INDEPENDENT_LIB OFF CACHE BOOL "Build LZ4 as a position-independent lib")
+    add_subdirectory(lib/lz4/build/cmake)
+endif()
 
 list(APPEND
      GBL_TARGET_LINK_LIBS
      TinyRegexC
      lz4_static)
 
- if(NOT (MSVC))
+ # On the Saturn the math library is picolibc's libc.a, which Janus's specs link.
+ if(NOT (MSVC) AND NOT GBL_SATURN)
      list(APPEND
           GBL_TARGET_LINK_LIBS
           m)

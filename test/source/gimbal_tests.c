@@ -140,6 +140,21 @@ int start_logger(const char *app_name)
 
 #endif
 
+// Each suite with its place in the scenario's order. GBL_TEST_FIRST and GBL_TEST_LAST, when given, run only the
+// suites from FIRST to LAST: the Saturn's 1 MB of high work RAM can't hold every suite and libGimbal in one program
+// (test/CMakeLists.txt makes a disc per range). The place is a constant, so the compiler drops the suites outside
+// the range and the linker the code only they call.
+#ifdef GBL_TEST_FIRST
+#   define GBL_TESTS_ENQUEUE_(place, type)                                         \
+        GBL_STMT_START {                                                          \
+            if((place) >= GBL_TEST_FIRST && (place) <= GBL_TEST_LAST)             \
+                GblTestScenario_enqueueSuite(pScenario, GblTestSuite_create(type)); \
+        } GBL_STMT_END
+#else
+#   define GBL_TESTS_ENQUEUE_(place, type) \
+        GblTestScenario_enqueueSuite(pScenario, GblTestSuite_create(type))
+#endif
+
 static GBL_RESULT GimbalTests_constructed_(GblObject* pSelf) {
     GBL_CTX_BEGIN(NULL);
 
@@ -152,102 +167,54 @@ static GBL_RESULT GimbalTests_constructed_(GblObject* pSelf) {
                                                     GBL_LOG_LEVEL_WARNING |
                                                     GBL_LOG_LEVEL_ERROR);
 
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_SORT_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_HASH_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_SHA1_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_MD5_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_LINKED_LIST_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_DOUBLY_LINKED_LIST_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_NARY_TREE_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_ARRAY_LIST_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_RING_LIST_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_RING_BUFFER_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_ARRAY_MAP_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_TREE_SET_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_HASH_SET_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_ARRAY_DEQUE_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_ARRAY_HEAP_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_ARENA_ALLOCATOR_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_POOL_ALLOCATOR_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_SCOPE_ALLOCATOR_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_REF_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_BYTE_ARRAY_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_UUID_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_QUARK_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_STRING_VIEW_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_STRING_REF_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_STRING_BUFFER_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_PATTERN_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_STRING_LIST_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_TYPE_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_CLASS_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_INTERFACE_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_INSTANCE_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_VARIANT_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_BOX_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_ITABLE_VARIANT_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_CLOSURE_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_SIGNAL_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_ENUM_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_FLAGS_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_POINTER_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_OPAQUE_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_OBJECT_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_VERSION_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_OPTION_GROUP_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_CMD_PARSER_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_DATE_TIME_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_BIT_VIEW_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_SCANNER_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_MODULE_TEST_SUITE_TYPE));
+    GBL_TESTS_ENQUEUE_( 0, GBL_SORT_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_( 1, GBL_HASH_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_( 2, GBL_SHA1_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_( 3, GBL_MD5_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_( 4, GBL_LINKED_LIST_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_( 5, GBL_DOUBLY_LINKED_LIST_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_( 6, GBL_NARY_TREE_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_( 7, GBL_ARRAY_LIST_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_( 8, GBL_RING_LIST_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_( 9, GBL_RING_BUFFER_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(10, GBL_ARRAY_MAP_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(11, GBL_TREE_SET_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(12, GBL_HASH_SET_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(13, GBL_ARRAY_DEQUE_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(14, GBL_ARRAY_HEAP_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(15, GBL_ARENA_ALLOCATOR_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(16, GBL_POOL_ALLOCATOR_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(17, GBL_SCOPE_ALLOCATOR_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(18, GBL_REF_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(19, GBL_BYTE_ARRAY_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(20, GBL_UUID_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(21, GBL_QUARK_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(22, GBL_STRING_VIEW_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(23, GBL_STRING_REF_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(24, GBL_STRING_BUFFER_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(25, GBL_PATTERN_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(26, GBL_STRING_LIST_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(27, GBL_TYPE_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(28, GBL_CLASS_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(29, GBL_INTERFACE_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(30, GBL_INSTANCE_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(31, GBL_VARIANT_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(32, GBL_BOX_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(33, GBL_ITABLE_VARIANT_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(34, GBL_CLOSURE_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(35, GBL_SIGNAL_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(36, GBL_ENUM_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(37, GBL_FLAGS_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(38, GBL_POINTER_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(39, GBL_OPAQUE_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(40, GBL_OBJECT_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(41, GBL_VERSION_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(42, GBL_OPTION_GROUP_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(43, GBL_CMD_PARSER_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(44, GBL_DATE_TIME_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(45, GBL_BIT_VIEW_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(46, GBL_SCANNER_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(47, GBL_MODULE_TEST_SUITE_TYPE);
 #if TINYCTHREAD_ENABLE_THREADS
     GblTestScenario_enqueueSuite(pScenario,
                                  GblTestSuite_create(GBL_THREAD_TEST_SUITE_TYPE));
@@ -264,14 +231,10 @@ static GBL_RESULT GimbalTests_constructed_(GblObject* pSelf) {
     GblTestScenario_enqueueSuite(pScenario,
                                  GblTestSuite_create(GBL_VERSION_TEST_SUITE_CPP_TYPE));
 #endif
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_RANDOM_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_COMPRESSION_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_EXCEPTION_TEST_SUITE_TYPE));
-    GblTestScenario_enqueueSuite(pScenario,
-                                 GblTestSuite_create(GBL_ERROR_TEST_SUITE_TYPE));
+    GBL_TESTS_ENQUEUE_(48, GBL_RANDOM_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(49, GBL_COMPRESSION_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(50, GBL_EXCEPTION_TEST_SUITE_TYPE);
+    GBL_TESTS_ENQUEUE_(51, GBL_ERROR_TEST_SUITE_TYPE);
 
     GBL_CTX_END();
 }

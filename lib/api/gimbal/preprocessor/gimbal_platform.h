@@ -50,6 +50,10 @@
 #   define GBL_ANDROID  1
 #elif defined(__DREAMCAST__)
 #   define GBL_DREAMCAST    1
+#elif defined(__SH2__)
+    // Sega Saturn on Janus (sh2eb-elf GCC, -m2): the compiler names the CPU and no console, and the
+    // Saturn is the only SH-2 target libGimbal is built for. No OS: no threads, one program.
+#   define GBL_SATURN       1
 #elif defined(__GAMECUBE__)
 #   define GBL_GAMECUBE 1
 #elif defined(__PSP__)
@@ -132,7 +136,7 @@
 
 #if defined(__DREAMCAST__) || defined(__GAMECUBE__)
 #   define GBL_THREAD_LOCAL_ _Thread_local
-#elif defined(__PSP__)
+#elif defined(__PSP__) || defined(GBL_SATURN)
 #   define GBL_THREAD_LOCAL_
 #else
 #   define GBL_THREAD_LOCAL_ __thread
@@ -207,7 +211,7 @@
        defined(__EMSCRIPTEN__) || defined(VITA)         || \
        defined(__DREAMCAST__)  || defined(PSP)          || \
        defined(__GAMECUBE__)   || defined(GEKKO)        || \
-       defined(__DEVKITARM__)
+       defined(__DEVKITARM__)  || defined(GBL_SATURN)
 #       include <alloca.h>        // Sane platforms
 #   elif defined(_WIN32)
 #       include <malloc.h>        // Windoez
@@ -275,7 +279,8 @@
 
 // ======== Variant ========
 
-#if !defined(GBL_DREAMCAST) && !defined(GBL_GAMECUBE) && !defined(GBL_PSP)
+// int32_t is long on these, so int needs its own entry.
+#if !defined(GBL_DREAMCAST) && !defined(GBL_GAMECUBE) && !defined(GBL_PSP) && !defined(GBL_SATURN)
 #   define GBL_VARIANT_CONSTRUCT_GENERIC_PLATFORM_ENTRIES()
 #else
 #   define GBL_VARIANT_CONSTRUCT_GENERIC_PLATFORM_ENTRIES() \
@@ -369,7 +374,19 @@ GBL_INLINE int gblTimespecGet_(struct timespec* pSpec, int base) {
 
 // Load a native-endian word from a possibly unaligned address.
 // DO NOT DO UNALIGNED WORD ACCESSES ON THE RISC/EMBEDDED CPUS
-#if !defined(__DREAMCAST__) && !defined(__GAMECUBE__) && !defined(__VITA__)
+// The Saturn's SH-2 takes an address error on a longword access off a 4-byte boundary
+// (SH7604 hardware manual, table 4.6, p. 71).
+// GBL_STRICT_ALIGNMENT can be given on the command line: the Saturn's test control builds
+// with it at 0, to see the address error the memcpy path avoids.
+#ifndef GBL_STRICT_ALIGNMENT
+#   if defined(__DREAMCAST__) || defined(__GAMECUBE__) || defined(__VITA__) || defined(GBL_SATURN)
+#       define GBL_STRICT_ALIGNMENT 1
+#   else
+#       define GBL_STRICT_ALIGNMENT 0
+#   endif
+#endif
+
+#if !GBL_STRICT_ALIGNMENT
 GBL_INLINE uint32_t gblLoadUnalignedU32_(const void* pData) {
     return *(const uint32_t*)pData;
 }

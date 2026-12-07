@@ -9,10 +9,13 @@ GBL_TEST_FIXTURE {
     unsigned dummy;
 };
 
+/* GblBitView runs on big-endian CPUs too: every access is to a byte
+ * (pBytes[bit >> 3], bit (bit & 7) of it), never to a wider word, so the
+ * byte order of the CPU doesn't change which bit an index names. The
+ * suite used to skip itself here on big endian ("Unimplemented for big
+ * endian!"); it passes on the Saturn's SH-2, which is big endian
+ * (saturn-fullset #503). */
 GBL_TEST_INIT() {
-#if GBL_BIG_ENDIAN == 1
-    GBL_TEST_SKIP("Unimplemented for big endian!");
-#endif
     GBL_TEST_CASE_END;
 }
 
@@ -121,7 +124,32 @@ GBL_TEST_CASE(uint64) {
     GBL_TEST_CASE_END;
 }
 
+/* Bits 24 to 39 straddle the end of the buffer's first 32-bit word: a view
+ * that read words would find them in byte 3 and byte 4 on a little-endian
+ * CPU, but in byte 0 and byte 7 on a big-endian one. Read byte by byte,
+ * they are 0xc5 then 0x3a, LSB first, on either. The buffer is aligned to
+ * a word, so that such a word read would not stop on an address error
+ * first (the SH-2 has no unaligned longword access). */
+GBL_TEST_CASE(wordBoundary) {
+    GBL_ALIGNAS(uint32_t) uint8_t buffer[8] = {
+        0x00, 0x00, 0x00, 0xc5, 0x3a, 0x00, 0x00, 0x00
+    };
+    GblBitView view;
+
+    GBL_TEST_COMPARE(GblBitView_fromBuffer(&view, buffer, 40, 0),
+                     &view);
+
+    GBL_TEST_CALL(verifyBits_(pSelf, &view, "000000000000000000000000"
+                                            "1010001101011100"));
+
+    GBL_TEST_COMPARE(GblBitView_uint64(&view, 24, 16),
+                     0x3ac5);
+
+    GBL_TEST_CASE_END;
+}
+
 GBL_TEST_REGISTER(fromBuffer,
                   fromView,
                   string,
-                  uint64);
+                  uint64,
+                  wordBoundary);

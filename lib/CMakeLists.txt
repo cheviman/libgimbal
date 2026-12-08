@@ -340,16 +340,6 @@ add_subdirectory(lib/tinycthread)
 set_property(TARGET tinycthread PROPERTY POSITION_INDEPENDENT_CODE OFF)
 list(APPEND GBL_TARGET_LINK_LIBS tinycthread)
 
-# The SH-2 has no atomic read-modify-write but TAS.B, and GCC's default atomic model for it
-# (none) makes every atomic a call to libatomic's __atomic_* functions, which Janus doesn't have.
-# soft-imask makes each one inline, between raising SR's interrupt mask to 15 and putting it back:
-# atomic against the interrupts of the CPU that runs it, which is what one thread needs. The other
-# SH-2 is not kept out; libGimbal runs on one CPU (no threads). PUBLIC on tinycthread, so libGimbal,
-# whose headers take atomics inline (gimbal_thd.h), and every program that includes them get it.
-if(GBL_SATURN)
-    target_compile_options(tinycthread PUBLIC -matomic-model=soft-imask)
-endif()
-
 add_library(libGimbal STATIC
     ${GIMBAL_SOURCES}
     ${GIMBAL_INCLUDES})
